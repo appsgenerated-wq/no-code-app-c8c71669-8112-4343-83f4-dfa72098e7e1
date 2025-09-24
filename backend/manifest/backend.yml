@@ -1,0 +1,65 @@
+name: MonopolyApp
+description: An online multiplayer Monopoly board game.
+
+features:
+  authentication:
+    user_entity: User
+    jwt_secret: env(JWT_SECRET)
+
+entities:
+  User:
+    properties:
+      name: string(required=true)
+      email: string(unique=true, required=true)
+      password: password
+    access_policies:
+      - role: Authenticated
+        permissions: [read, update(owner=true)]
+
+  Game:
+    properties:
+      name: string(required=true)
+      status:
+        type: enum
+        values: [Lobby, InProgress, Finished]
+        default: Lobby
+      currentPlayerTurnId: string
+    relationships:
+      - type: belongsTo
+        entity: User
+        foreignKey: hostId
+      - type: hasMany
+        entity: Player
+    access_policies:
+      - role: Authenticated
+        permissions: [create, read]
+      - role: Authenticated
+        permissions: [update(owner=true, owner_key=hostId), delete(owner=true, owner_key=hostId)]
+
+  Player:
+    properties:
+      money:
+        type: number
+        default: 1500
+      position:
+        type: number
+        default: 0
+      inJail:
+        type: boolean
+        default: false
+      propertiesOwned:
+        type: array
+        items:
+          type: string
+    relationships:
+      - type: belongsTo
+        entity: User
+        foreignKey: userId
+      - type: belongsTo
+        entity: Game
+        foreignKey: gameId
+    access_policies:
+      - role: Authenticated
+        permissions: [create, read]
+      - role: Authenticated
+        permissions: [update(owner=true, owner_key=userId)]
